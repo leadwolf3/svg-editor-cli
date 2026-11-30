@@ -1,5 +1,12 @@
 # SVG 编辑器（CLI）设计与过程记录
 
+## 项目信息
+
+- Git 仓库：<https://github.com/leadwolf3/svg-editor-cli>
+- 最终版本（`final` tag）：<https://github.com/leadwolf3/svg-editor-cli/tree/final>
+- 开发语言：TypeScript
+- 运行入口：`npm run cli`
+
 ## 架构方案
 
 ### 模块划分
