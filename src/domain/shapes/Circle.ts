@@ -33,7 +33,7 @@ export class Circle extends Shape {
 
   public clone(): Circle {
     const copy = new Circle(this.id, this.#cx, this.#cy, this.#radius);
-    this.copyCommonAttributesTo(copy);
+    this.copyAttributesTo(copy);
     return copy;
   }
 

@@ -52,7 +52,7 @@ export class Group extends Shape {
 
   public clone(): Group {
     const copy = new Group(this.id);
-    this.copyCommonAttributesTo(copy);
+    this.copyAttributesTo(copy);
     for (const child of this.#children) copy.addChild(child.clone());
     return copy;
   }

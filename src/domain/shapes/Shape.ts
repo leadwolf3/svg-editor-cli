@@ -5,6 +5,7 @@ import type { ShapeVisitor } from "./ShapeVisitor.js";
 export abstract class Shape {
   readonly #id: string;
   readonly #commonAttributes = new Map<string, string>();
+  readonly #importedAttributes = new Map<string, string>();
   #parent: Group | null = null;
 
   protected constructor(id: string) {
@@ -30,6 +31,14 @@ export abstract class Shape {
     return this.#commonAttributes;
   }
 
+  public getImportedAttributes(): ReadonlyMap<string, string> {
+    return this.#importedAttributes;
+  }
+
+  public preserveImportedAttribute(name: string, value: string): void {
+    this.#importedAttributes.set(name, value);
+  }
+
   public setAttribute(name: string, value: string): void {
     if (Shape.isCommonAttribute(name)) {
       this.#commonAttributes.set(name, value);
@@ -40,9 +49,12 @@ export abstract class Shape {
     }
   }
 
-  protected copyCommonAttributesTo(target: Shape): void {
+  protected copyAttributesTo(target: Shape): void {
     for (const [name, value] of this.#commonAttributes) {
       target.#commonAttributes.set(name, value);
+    }
+    for (const [name, value] of this.#importedAttributes) {
+      target.#importedAttributes.set(name, value);
     }
   }
 

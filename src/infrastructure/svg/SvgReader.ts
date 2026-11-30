@@ -74,7 +74,15 @@ export class SvgReader {
       const attribute = element.attributes.item(index);
       if (attribute) attributes.set(attribute.name, attribute.value);
     }
-    return this.#factory.createFromAttributes(type, id, attributes, element.textContent ?? "");
+    const shape = this.#factory.createFromAttributes(type, id, attributes, element.textContent ?? "");
+    const modeledAttributes = new Set([
+      "id", "x", "y", "width", "height", "cx", "cy", "r", "rx", "ry",
+      "x1", "y1", "x2", "y2", "fill", "stroke", "stroke-width",
+    ]);
+    for (const [name, value] of attributes) {
+      if (!modeledAttributes.has(name)) shape.preserveImportedAttribute(name, value);
+    }
+    return shape;
   }
 
   private readId(element: Element, tag: string, document: SvgDocument): string {

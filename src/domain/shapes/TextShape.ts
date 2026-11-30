@@ -33,7 +33,7 @@ export class TextShape extends Shape {
 
   public clone(): TextShape {
     const copy = new TextShape(this.id, this.#x, this.#y, this.#text);
-    this.copyCommonAttributesTo(copy);
+    this.copyAttributesTo(copy);
     return copy;
   }
 

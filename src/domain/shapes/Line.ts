@@ -42,7 +42,7 @@ export class Line extends Shape {
 
   public clone(): Line {
     const copy = new Line(this.id, this.#x1, this.#y1, this.#x2, this.#y2);
-    this.copyCommonAttributesTo(copy);
+    this.copyAttributesTo(copy);
     return copy;
   }
 

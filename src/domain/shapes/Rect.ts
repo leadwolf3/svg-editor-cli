@@ -46,7 +46,7 @@ export class Rect extends Shape {
 
   public clone(): Rect {
     const copy = new Rect(this.id, this.#x, this.#y, this.#width, this.#height);
-    this.copyCommonAttributesTo(copy);
+    this.copyAttributesTo(copy);
     return copy;
   }
 

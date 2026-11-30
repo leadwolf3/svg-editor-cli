@@ -37,7 +37,7 @@ export class Ellipse extends Shape {
 
   public clone(): Ellipse {
     const copy = new Ellipse(this.id, this.#cx, this.#cy, this.#rx, this.#ry);
-    this.copyCommonAttributesTo(copy);
+    this.copyAttributesTo(copy);
     return copy;
   }
 

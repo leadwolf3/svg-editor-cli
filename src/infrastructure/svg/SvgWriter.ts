@@ -82,6 +82,7 @@ export class SvgWriter implements ShapeVisitor<string> {
   private attributes(shape: Shape, specific: readonly (readonly [string, string])[]): string {
     const pairs: Array<readonly [string, string]> = [["id", shape.id], ...specific];
     for (const pair of shape.getCommonAttributes()) pairs.push(pair);
+    for (const pair of shape.getImportedAttributes()) pairs.push(pair);
     return pairs.map(([name, value]) => `${name}="${this.escapeAttribute(value)}"`).join(" ");
   }
 

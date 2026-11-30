@@ -65,5 +65,17 @@ describe("SVG IO", () => {
     const xml = `<svg width="10" height="10"><path id="p1" d="M0 0"/></svg>`;
     expect(() => new SvgReader().parse(xml)).toThrow("unsupported SVG element: path");
   });
+
+  it("preserves imported attributes that are outside the set command whitelist", () => {
+    const xml = `<svg width="100" height="100">
+      <g id="g1" transform="translate(10,20)">
+        <text id="t1" x="1" y="2" font-size="16" text-anchor="middle">hello</text>
+      </g>
+    </svg>`;
+    const restored = new SvgWriter().serialize(new SvgReader().parse(xml).document);
+    expect(restored).toContain('transform="translate(10,20)"');
+    expect(restored).toContain('font-size="16"');
+    expect(restored).toContain('text-anchor="middle"');
+  });
 });
 
