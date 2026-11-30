@@ -4,7 +4,7 @@ import { EditorError } from "../../domain/EditorError.js";
 import { NumericValue } from "../../domain/NumericValue.js";
 import { ShapeFactory } from "../../domain/ShapeFactory.js";
 import { SvgDocument } from "../../domain/SvgDocument.js";
-import type { Group } from "../../domain/shapes/Group.js";
+import { Group } from "../../domain/shapes/Group.js";
 import type { Shape } from "../../domain/shapes/Shape.js";
 import { SvgReadResult } from "./SvgReadResult.js";
 
@@ -62,40 +62,19 @@ export class SvgReader {
       const childElement = node as Element;
       const shape = this.readShape(childElement, document);
       document.add(shape, parent);
-      if (shape.kind === "g") this.readChildren(childElement, document, shape as Group);
+      if (shape instanceof Group) this.readChildren(childElement, document, shape);
     }
   }
 
   private readShape(element: Element, document: SvgDocument): Shape {
     const type = this.tagName(element);
-    if (!["rect", "circle", "ellipse", "line", "text", "g"].includes(type)) {
-      throw new EditorError(`unsupported SVG element: ${type}`);
-    }
     const id = this.readId(element, type, document);
-    const parameters = this.parameters(type, element);
-    const shape = this.#factory.create(type, id, parameters);
-    for (const attribute of ["fill", "stroke", "stroke-width"] as const) {
-      const value = element.getAttribute(attribute);
-      if (value !== null && value !== "") shape.setAttribute(attribute, value);
+    const attributes = new Map<string, string>();
+    for (let index = 0; index < element.attributes.length; index += 1) {
+      const attribute = element.attributes.item(index);
+      if (attribute) attributes.set(attribute.name, attribute.value);
     }
-    return shape;
-  }
-
-  private parameters(type: string, element: Element): string[] {
-    const attribute = (name: string): string => {
-      const value = element.getAttribute(name);
-      if (value === null || value === "") throw new EditorError(`missing attribute ${name} on <${type}>`);
-      return value;
-    };
-    switch (type) {
-      case "rect": return [attribute("x"), attribute("y"), attribute("width"), attribute("height")];
-      case "circle": return [attribute("cx"), attribute("cy"), attribute("r")];
-      case "ellipse": return [attribute("cx"), attribute("cy"), attribute("rx"), attribute("ry")];
-      case "line": return [attribute("x1"), attribute("y1"), attribute("x2"), attribute("y2")];
-      case "text": return [attribute("x"), attribute("y"), element.textContent ?? ""];
-      case "g": return [];
-      default: throw new EditorError(`unsupported SVG element: ${type}`);
-    }
+    return this.#factory.createFromAttributes(type, id, attributes, element.textContent ?? "");
   }
 
   private readId(element: Element, tag: string, document: SvgDocument): string {

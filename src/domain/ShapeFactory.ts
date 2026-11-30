@@ -21,6 +21,39 @@ export class ShapeFactory {
     }
   }
 
+  public createFromAttributes(
+    type: string,
+    id: string,
+    attributes: ReadonlyMap<string, string>,
+    textContent: string,
+  ): Shape {
+    const required = (name: string): string => {
+      const value = attributes.get(name);
+      if (value === undefined || value === "") {
+        throw new EditorError(`missing attribute ${name} on <${type}>`);
+      }
+      return value;
+    };
+
+    let parameters: readonly string[];
+    switch (type) {
+      case "rect": parameters = [required("x"), required("y"), required("width"), required("height")]; break;
+      case "circle": parameters = [required("cx"), required("cy"), required("r")]; break;
+      case "ellipse": parameters = [required("cx"), required("cy"), required("rx"), required("ry")]; break;
+      case "line": parameters = [required("x1"), required("y1"), required("x2"), required("y2")]; break;
+      case "text": parameters = [required("x"), required("y"), textContent]; break;
+      case "g": parameters = []; break;
+      default: throw new EditorError(`unsupported SVG element: ${type}`);
+    }
+
+    const shape = this.create(type, id, parameters);
+    for (const common of ["fill", "stroke", "stroke-width"] as const) {
+      const value = attributes.get(common);
+      if (value !== undefined && value !== "") shape.setAttribute(common, value);
+    }
+    return shape;
+  }
+
   private createRect(id: string, values: readonly string[]): Rect {
     this.expectRange("rect", values, 4, 5);
     const shape = new Rect(id, this.number(values[0]), this.number(values[1]), this.number(values[2]), this.number(values[3]));
