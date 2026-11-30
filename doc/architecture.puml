@@ -1,0 +1,18 @@
+@startuml
+skinparam componentStyle rectangle
+skinparam backgroundColor transparent
+component "Presentation\nCLI / Renderer" as Presentation
+component "Application\nCommands / Session" as Application
+component "Domain\nShapes / Document / Factory" as Domain
+component "Infrastructure\nSVG Reader / Writer" as Infrastructure
+component "Composition Root\nmain.ts" as Main
+
+Presentation --> Application
+Presentation --> Domain : read-only views
+Application --> Domain
+Infrastructure --> Domain
+Main --> Presentation
+Main --> Application
+Main --> Infrastructure
+@enduml
+

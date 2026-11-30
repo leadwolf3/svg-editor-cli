@@ -17,11 +17,12 @@
 skinparam componentStyle rectangle
 component "Presentation\nCLI" as Presentation
 component "Application\nCommands / Session" as Application
-component "Domain\nShapes / Document" as Domain
+component "Domain\nShapes / Document / Factory" as Domain
 component "Infrastructure\nSVG Reader / Writer" as Infrastructure
 component "Composition Root" as Main
 
 Presentation --> Application
+Presentation --> Domain : read-only views
 Application --> Domain
 Infrastructure --> Domain
 Main --> Presentation
@@ -29,6 +30,10 @@ Main --> Application
 Main --> Infrastructure
 @enduml
 ```
+
+![SVG 编辑器组件图](architecture.svg)
+
+PlantUML 源文件见 [`architecture.puml`](architecture.puml)。
 
 ### 设计模式的选择
 
@@ -64,6 +69,7 @@ CLI 命令名到处理函数的注册表是另一处按名字分派，符合题�
 - `group` 的子节点按命令参数顺序排列，新容器插入第一个参数原先所在父容器的位置；参数来自不同父容器时仍采用该规则。
 - 成功的 `init/read/save/canvas` 形成历史边界：清空已有 undo/redo 并锁定历史；下一条成功编辑命令建立新的历史并解锁。
 - 外部 SVG 中不支持的元素报错，不静默丢弃；缺失 id 自动生成，重复 id 拒绝读取。
+- 外部 SVG 的非编辑白名单属性（例如 `transform`、`font-size`）不能通过 `set` 修改，但 Reader/Writer 会原样保留，避免 round-trip 丢失信息。
 
 ## 过程记录
 
@@ -74,21 +80,29 @@ CLI 命令名到处理函数的注册表是另一处按名字分派，符合题�
 - 识别到简单的空格切分无法解析带空格的 text，且任意把 `#` 当注释会破坏颜色值，因此决定实现有引号状态的 Tokenizer，并只把行首 `#` 视为注释。
 - 发现题目对跨父容器 `group` 的插入位置没有完全定义，采用“以第一个参数的位置为新组位置、子节点按参数顺序”的确定规则，并记录在方案中。
 
+### 2026-11-30：实现中的检查与纠正
+
+- 第一版 Command 构造器使用了 `#private` 参数属性。TypeScript 类型检查指出该语法不合法；改为标准的 `private readonly` 参数属性后才提交，避免只依赖测试转译器而遗漏编译问题。
+- 最初把 `ShapeFactory` 放在 application。实现 SVG Reader 时发现这会迫使 infrastructure 反向依赖 application，因此在继续写 IO 前把工厂移动到 domain，并同步修订模块职责。
+- 第一版 Reader 在自身通过 `switch(type)` 提取参数，违反“图形类型分派只在工厂”的规则。后续把 SVG 属性到构造参数的分派也收口到 `ShapeFactory`，Reader 只负责 XML 遍历。
+- 自动补 id 最初只检查已经读到的节点；测试发现前方匿名元素可能占用后方显式 id。Reader 现在先收集全文档显式 id，再分配匿名 id。
+- `canvas` 初版依次赋值宽高，第二个值非法时可能只改掉宽度。改为先验证两个值，再一次提交修改，并加入失败状态不变测试。
+- 构建后 Vitest 曾把 `dist/test` 再扫描一次，造成测试数量翻倍。增加独立 `tsconfig.build.json` 和 `vitest.config.ts` 后，构建只编译源码，测试只扫描 `test/`。
+- 对背景示例复核时发现 `transform`、`font-size` 等导入属性不在编辑白名单。最终选择“不可通过 CLI 修改但读写保留”，兼顾白名单约束和 SVG round-trip。
+
 ## 一致性自查
 
-实现完成后填写。
-
-1. **模块划分**：待实现完成后核对。
-2. **依赖方向**：待实现完成后抽查 import。
+1. **模块划分**：实际目录与最终方案一致。早期方案曾把 `ShapeFactory` 列入 application，依赖审查后移动到 domain；上面的模块表和过程记录已同步修订。每个生产类均单独存放在同名文件中。
+2. **依赖方向**：未发现违反规则的 import。抽查结果为：domain 无外层模块依赖；application 只依赖 domain；infrastructure 只依赖 domain；presentation 依赖 application/domain；`main.ts` 仅负责组装。图形类型 `switch(type)` 只存在于 `ShapeFactory`，命令名分派只存在于 CLI 注册表。
 
 ## 质量保证手段
 
-计划采用以下手段，并在完成后补充实际结果：
-
-- 领域对象和 Composite 行为的单元测试；
-- 每个编辑命令的成功、失败原子性和 undo/redo 测试；
-- SVG 保存再读入的 round-trip 测试；
-- 作业典型会话和错误信息的 CLI 集成测试；
-- `tsc --noEmit` 静态类型检查；
-- 最终构建和浏览器 SVG 预览检查。
+- `npm test`：5 个测试文件、31 项自动化测试全部通过。
+- Domain 测试覆盖全局 id、Composite 递归变换、分组/解组、循环引用和 z-order 所依赖的结构规则。
+- Command 测试覆盖快照撤销/重做、复合命令单一 undo 粒度、失败回滚、redo 清空和 IO 历史边界。
+- SVG IO 测试覆盖 XML 转义、嵌套 round-trip、匿名 id、后置显式 id、重复 id、不支持元素和扩展属性保留。
+- CLI 集成测试覆盖六种内置图形、所有编辑命令、`in` 子句、tree/show、规定错误信息、文件读写和典型会话。
+- `npm run typecheck` 通过严格 TypeScript 静态检查。
+- `npm run build` 成功生成 `dist/main.js`；同时用真实 stdin 回放命令，生成的 SVG 可再次由 Reader 完整读入。
+- 每次关键重构后均重新运行类型检查、测试和构建，而不是只在最后验证。
 
