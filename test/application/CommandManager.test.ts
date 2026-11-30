@@ -5,8 +5,8 @@ import { GroupCommand } from "../../src/application/commands/GroupCommand.js";
 import { MoveCommand } from "../../src/application/commands/MoveCommand.js";
 import { SetCommand } from "../../src/application/commands/SetCommand.js";
 import { EditorSession } from "../../src/application/EditorSession.js";
-import { ShapeFactory } from "../../src/application/ShapeFactory.js";
 import { SvgDocument } from "../../src/domain/SvgDocument.js";
+import { ShapeFactory } from "../../src/domain/ShapeFactory.js";
 import { Group } from "../../src/domain/shapes/Group.js";
 import { Rect } from "../../src/domain/shapes/Rect.js";
 

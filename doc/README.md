@@ -6,8 +6,8 @@
 
 | 模块 | 目录 | 职责 |
 |---|---|---|
-| Domain | `src/domain` | 图形对象、容器树、文档不变量和多态图形行为 |
-| Application | `src/application` | 编辑命令、Command 历史、编辑会话与图形工厂 |
+| Domain | `src/domain` | 图形对象、容器树、文档不变量、多态图形行为和图形工厂 |
+| Application | `src/application` | 编辑命令、Command 历史与编辑会话 |
 | Infrastructure | `src/infrastructure` | SVG/XML 和文件系统的读取、写入 |
 | Presentation | `src/presentation` | CLI 解析、REPL、tree/show/help 输出 |
 | Composition Root | `src/main.ts` | 创建并连接各模块对象，不承载业务逻辑 |

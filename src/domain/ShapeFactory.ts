@@ -1,12 +1,12 @@
-import { EditorError } from "../domain/EditorError.js";
-import { NumericValue } from "../domain/NumericValue.js";
-import { Circle } from "../domain/shapes/Circle.js";
-import { Ellipse } from "../domain/shapes/Ellipse.js";
-import { Group } from "../domain/shapes/Group.js";
-import { Line } from "../domain/shapes/Line.js";
-import { Rect } from "../domain/shapes/Rect.js";
-import type { Shape } from "../domain/shapes/Shape.js";
-import { TextShape } from "../domain/shapes/TextShape.js";
+import { EditorError } from "./EditorError.js";
+import { NumericValue } from "./NumericValue.js";
+import { Circle } from "./shapes/Circle.js";
+import { Ellipse } from "./shapes/Ellipse.js";
+import { Group } from "./shapes/Group.js";
+import { Line } from "./shapes/Line.js";
+import { Rect } from "./shapes/Rect.js";
+import type { Shape } from "./shapes/Shape.js";
+import { TextShape } from "./shapes/TextShape.js";
 
 export class ShapeFactory {
   public create(type: string, id: string, parameters: readonly string[]): Shape {

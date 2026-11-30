@@ -1,6 +1,6 @@
 import type { Group } from "../../domain/shapes/Group.js";
+import type { ShapeFactory } from "../../domain/ShapeFactory.js";
 import type { EditorSession } from "../EditorSession.js";
-import type { ShapeFactory } from "../ShapeFactory.js";
 import { SnapshotCommand } from "./SnapshotCommand.js";
 
 export class CreateCommand extends SnapshotCommand {
