@@ -51,12 +51,15 @@ describe("CLI application", () => {
       "    └── rect#box  x=200 y=80 w=60 h=60 fill=#3366ff",
     ]);
 
-    cli.processLine("move c1 30 0");
+    expect(cli.processLine("move c1 30 0")).toEqual(["circle#c1 moved to (130,100)"]);
     expect(cli.processLine("tree c1")[0]).toContain("cx=130");
-    cli.processLine("undo");
+    expect(cli.processLine("undo")).toEqual(["circle#c1 moved back to (100,100)"]);
     expect(cli.processLine("tree c1")[0]).toContain("cx=100");
-    cli.processLine("redo");
+    expect(cli.processLine("redo")).toEqual(["circle#c1 moved to (130,100)"]);
     expect(cli.processLine("tree c1")[0]).toContain("cx=130");
+    expect(cli.processLine('set title text "My Diagram v2"'))
+      .toEqual(['text#title updated: text="My Diagram v2"']);
+    expect(cli.processLine("undo")).toEqual(['text#title updated: text="My Diagram"']);
   });
 
   it("supports top-down nesting with the in suffix", () => {
@@ -141,7 +144,7 @@ describe("CLI application", () => {
     expect(cli.processLine("ungroup inner")).toEqual(["g#inner ungrouped (2 children promoted)"]);
     expect(cli.processLine("delete outer")).toEqual(["g#outer deleted"]);
     expect(cli.processLine("tree")).toEqual(["svg (800x600)"]);
-    expect(cli.processLine("undo")).toEqual(["g#outer restored"]);
+    expect(cli.processLine("undo")).toEqual(["g#outer restored into svg"]);
     expect(cli.processLine("tree outer").length).toBe(4);
   });
 
