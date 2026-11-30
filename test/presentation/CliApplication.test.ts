@@ -11,6 +11,28 @@ afterEach(() => {
 });
 
 describe("CLI application", () => {
+  it("creates every built-in leaf type and updates type-specific attributes", () => {
+    const cli = new CliApplication();
+    cli.processLine("init");
+    cli.processLine("create rect r 1 2 3 4 blue");
+    cli.processLine("create circle c 5 6 7 red");
+    cli.processLine("create ellipse e 8 9 10 11 green");
+    cli.processLine("create line l 1 2 3 4 black");
+    cli.processLine('create text t 12 13 "hello world"');
+    cli.processLine("set r width 30");
+    cli.processLine("set c r 70");
+    cli.processLine("set e ry 110");
+    cli.processLine("set l x2 300");
+    cli.processLine('set t text "updated text"');
+
+    const tree = cli.processLine("tree").join("\n");
+    expect(tree).toContain("rect#r  x=1 y=2 w=30 h=4 fill=blue");
+    expect(tree).toContain("circle#c  cx=5 cy=6 r=70 fill=red");
+    expect(tree).toContain("ellipse#e  cx=8 cy=9 rx=10 ry=110 fill=green");
+    expect(tree).toContain("line#l  (1,2) -> (300,4) stroke=black");
+    expect(tree).toContain('text#t  (12,13) "updated text"');
+  });
+
   it("runs the representative create, group, edit and history flow", () => {
     const cli = new CliApplication();
     expect(cli.processLine("init 800 600")).toEqual(["canvas 800x600 created"]);
@@ -92,6 +114,86 @@ describe("CLI application", () => {
     expect(cli.processLine(`read "${path}"`)).toEqual([
       "warning: assigned id rect1 to unnamed <rect>",
       `read ${path} (1 elements)`,
+    ]);
+  });
+
+  it("keeps both canvas dimensions unchanged when resize validation fails", () => {
+    const cli = new CliApplication();
+    cli.processLine("init 100 200");
+    expect(cli.processLine("canvas 300 -1")).toEqual(["error: canvas dimensions must be positive"]);
+    expect(cli.processLine("canvas")).toEqual(["canvas 100x200"]);
+  });
+
+  it("supports addto, nested ungroup, front, back and delete with undo", () => {
+    const cli = new CliApplication();
+    cli.processLine("init");
+    cli.processLine("create g outer");
+    cli.processLine("create rect a 0 0 1 1 in outer");
+    cli.processLine("create rect b 1 1 1 1 in outer");
+    cli.processLine("create circle c 2 2 1");
+    expect(cli.processLine("addto outer c")).toEqual(["c added to g#outer"]);
+    expect(cli.processLine("front a")).toEqual(["rect#a moved to front"]);
+    expect(cli.processLine("back c")).toEqual(["circle#c moved to back"]);
+    expect(cli.processLine("tree outer").slice(1).map((line) => line.match(/#([^ ]+)/)?.[1]))
+      .toEqual(["c", "b", "a"]);
+
+    cli.processLine("group inner b a");
+    expect(cli.processLine("ungroup inner")).toEqual(["g#inner ungrouped (2 children promoted)"]);
+    expect(cli.processLine("delete outer")).toEqual(["g#outer deleted"]);
+    expect(cli.processLine("tree")).toEqual(["svg (800x600)"]);
+    expect(cli.processLine("undo")).toEqual(["g#outer restored"]);
+    expect(cli.processLine("tree outer").length).toBe(4);
+  });
+
+  it("scales containers recursively and supports common group attributes", () => {
+    const cli = new CliApplication();
+    cli.processLine("init");
+    cli.processLine("create g node");
+    cli.processLine("create rect r1 10 20 30 40 in node");
+    cli.processLine("set node fill red");
+    cli.processLine("scale node 2");
+    expect(cli.processLine("tree")).toEqual([
+      "svg (800x600)",
+      "└── g#node fill=red",
+      "    └── rect#r1  x=20 y=40 w=60 h=80",
+    ]);
+  });
+
+  it("renders show details including parent and styles", () => {
+    const cli = new CliApplication();
+    cli.processLine("init");
+    cli.processLine("create g markers");
+    cli.processLine("create circle c1 100 100 20 red in markers");
+    expect(cli.processLine("show c1")).toEqual([
+      "circle#c1  parent=g#markers",
+      "  cx=100 cy=100 r=20",
+      "  fill=red",
+    ]);
+  });
+
+  it("reports create-in and file errors with the specified forms", () => {
+    const cli = new CliApplication();
+    cli.processLine("init");
+    cli.processLine("create rect r1 0 0 1 1");
+    expect(cli.processLine("create circle c1 0 0 1 in missing"))
+      .toEqual(["error: no such container: missing"]);
+    expect(cli.processLine("create circle c1 0 0 1 in r1"))
+      .toEqual(["error: not a container: r1"]);
+    expect(cli.processLine("read definitely-missing.svg"))
+      .toEqual(["error: cannot read file: definitely-missing.svg"]);
+  });
+
+  it("rejects grouping an ancestor with its descendant without mutation", () => {
+    const cli = new CliApplication();
+    cli.processLine("init");
+    cli.processLine("create g markers");
+    cli.processLine("create circle c1 1 1 1 in markers");
+    expect(cli.processLine("group bad c1 markers"))
+      .toEqual(["error: cannot group a container into its own descendant: markers"]);
+    expect(cli.processLine("tree")).toEqual([
+      "svg (800x600)",
+      "└── g#markers",
+      "    └── circle#c1  cx=1 cy=1 r=1",
     ]);
   });
 });

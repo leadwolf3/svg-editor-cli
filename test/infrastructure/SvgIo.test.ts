@@ -42,6 +42,17 @@ describe("SVG IO", () => {
     ]);
   });
 
+  it("does not auto-assign an id that is explicitly used later", () => {
+    const xml = `<svg width="10" height="10">
+      <rect x="0" y="0" width="1" height="1"/>
+      <rect id="rect1" x="1" y="1" width="1" height="1"/>
+    </svg>`;
+    const result = new SvgReader().parse(xml);
+    expect(result.document.find("rect1")).toBeDefined();
+    expect(result.document.find("rect2")).toBeDefined();
+    expect(result.warnings).toEqual(["warning: assigned id rect2 to unnamed <rect>"]);
+  });
+
   it("rejects duplicate ids without producing a partial result", () => {
     const xml = `<svg width="10" height="10">
       <rect id="same" x="0" y="0" width="1" height="1"/>

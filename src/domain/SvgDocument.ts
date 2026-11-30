@@ -17,8 +17,10 @@ export class SvgDocument {
   public get height(): number { return this.#height; }
 
   public resize(width: number, height: number): void {
-    this.#width = NumericValue.requirePositive(width, "canvas dimensions must be positive");
-    this.#height = NumericValue.requirePositive(height, "canvas dimensions must be positive");
+    const validatedWidth = NumericValue.requirePositive(width, "canvas dimensions must be positive");
+    const validatedHeight = NumericValue.requirePositive(height, "canvas dimensions must be positive");
+    this.#width = validatedWidth;
+    this.#height = validatedHeight;
   }
 
   public getRoots(): readonly Shape[] { return this.#roots; }

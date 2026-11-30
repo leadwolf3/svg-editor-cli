@@ -5,7 +5,7 @@
   "description": "An object-oriented SVG editor command-line application",
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "cli": "tsx src/main.ts",
     "test": "vitest run",
     "test:watch": "vitest",

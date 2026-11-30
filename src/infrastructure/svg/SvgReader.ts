@@ -11,6 +11,7 @@ import { SvgReadResult } from "./SvgReadResult.js";
 export class SvgReader {
   readonly #factory: ShapeFactory;
   readonly #counters = new Map<string, number>();
+  readonly #reservedIds = new Set<string>();
   readonly #warnings: string[] = [];
 
   public constructor(factory = new ShapeFactory()) {
@@ -29,6 +30,7 @@ export class SvgReader {
 
   public parse(xml: string): SvgReadResult {
     this.#counters.clear();
+    this.#reservedIds.clear();
     this.#warnings.length = 0;
     const parseErrors: string[] = [];
     const dom = new DOMParser({
@@ -48,6 +50,7 @@ export class SvgReader {
     const width = this.dimension(root.getAttribute("width"));
     const height = this.dimension(root.getAttribute("height"));
     const document = new SvgDocument(width, height);
+    this.collectExplicitIds(root);
     this.readChildren(root, document, null);
     return new SvgReadResult(document, [...this.#warnings]);
   }
@@ -103,8 +106,9 @@ export class SvgReader {
     do {
       sequence += 1;
       candidate = `${tag}${sequence}`;
-    } while (document.find(candidate));
+    } while (this.#reservedIds.has(candidate) || document.find(candidate));
     this.#counters.set(tag, sequence);
+    this.#reservedIds.add(candidate);
     this.#warnings.push(`warning: assigned id ${candidate} to unnamed <${tag}>`);
     return candidate;
   }
@@ -116,6 +120,20 @@ export class SvgReader {
 
   private tagName(element: Element): string {
     return (element.localName || element.tagName).split(":").at(-1) ?? element.tagName;
+  }
+
+  private collectExplicitIds(element: Element): void {
+    for (let index = 0; index < element.childNodes.length; index += 1) {
+      const node = element.childNodes.item(index);
+      if (!node || node.nodeType !== 1) continue;
+      const child = node as Element;
+      const id = child.getAttribute("id");
+      if (id !== null && id !== "") {
+        if (this.#reservedIds.has(id)) throw new EditorError(`id already exists: ${id}`);
+        this.#reservedIds.add(id);
+      }
+      this.collectExplicitIds(child);
+    }
   }
 }
 
